@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Blind test des dessins animés</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--red:#ff5a4c;--deep:#d93a38;--sun:#ffd23f;--ink:#34123f;--teal:#0fa3a3;--paper:#fff8ec}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:var(--ink);font:600 18px/1.35 "Baloo 2","Trebuchet MS",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.02;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(28px,5vw,38px);line-height:1.05;font-weight:800}
+.view{min-height:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2.4vh,24px);padding:16px max(16px,4vw) 28px;
+  background:linear-gradient(var(--red) 0 58%,var(--deep) 58%)}
+.big{background:var(--sun);border-radius:99px;padding:14px 38px;font-size:26px;font-weight:800;box-shadow:0 7px 0 #c98a00;min-height:64px}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 #c98a00}
+.soft{background:var(--paper);border-radius:99px;padding:8px 20px;min-height:48px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+/* radio */
+.radio{width:min(100%,460px,62vh);display:block}
+#home .radio{width:min(100%,560px,58vh)}
+.eye{transition:transform .3s}
+.playing .cone{animation:thump .5s infinite alternate ease-in-out;transform-box:fill-box;transform-origin:center}
+.playing .bodyr{animation:sway 1s infinite alternate ease-in-out;transform-origin:50% 100%}
+.note{opacity:0}
+.playing .note{animation:fly 2.4s infinite ease-out}
+.playing .note.b{animation-delay:1.2s}
+@keyframes thump{to{transform:scale(1.09)}}
+@keyframes sway{from{transform:rotate(-1.4deg)}to{transform:rotate(1.4deg)}}
+@keyframes fly{0%{opacity:0;transform:translateY(20px)}25%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
+/* levels */
+.levels{display:flex;gap:10px}
+.levels button{background:var(--paper);border-radius:18px;padding:8px 14px;min-height:64px;min-width:92px}
+.levels button[aria-pressed=true]{background:var(--ink);color:#fff}
+.dots{display:flex;gap:4px;justify-content:center;margin-bottom:2px}
+.dots i{width:14px;height:14px;border-radius:4px;background:var(--teal)}
+/* game */
+.top{width:100%;max-width:900px;display:flex;align-items:center;gap:12px}
+.top button{flex:none;width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center}
+.stars{flex:1;display:flex;justify-content:center;gap:clamp(2px,1vw,8px)}
+.stars svg{width:clamp(22px,7vw,38px);fill:#b92c2f}
+.stars .on{fill:var(--sun)}.stars .half{fill:#ffb9a0}
+.stars .now{stroke:var(--paper);stroke-width:8}
+#say{min-height:1.2em;font-size:clamp(22px,4.4vw,30px);font-weight:800;text-align:center;line-height:1.15}
+#playbtn{background:none;padding:0;width:min(100%,430px,48vh)}
+#playbtn .radio{width:100%}
+.cards{width:100%;max-width:900px;display:grid;gap:14px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.card{position:relative}
+.pick{width:100%;height:100%;background:var(--paper);border-radius:26px;padding:12px 10px 14px;box-shadow:0 7px 0 #8f1f2b;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:clamp(16px,2.6vw,21px);line-height:1.1}
+.pick .pic{width:min(100%,150px,19vh)}
+.pic{display:block;aspect-ratio:1;border-radius:22%}
+.hear{position:absolute;top:-8px;right:-6px;width:48px;height:48px;border-radius:50%;background:var(--ink);display:grid;place-items:center}
+.card.talk .pick{outline:6px solid var(--sun)}
+.card.no{opacity:.38}.card.no .pick{box-shadow:none;animation:shake .4s}
+.card.yes .pick{background:var(--sun);animation:pop .5s}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes pop{50%{transform:scale(1.08)}}
+#next{visibility:hidden}#next.show{visibility:visible}
+@media(max-width:620px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards[data-n="3"] .card:last-child{grid-column:1/-1;justify-self:center;width:calc(50% - 7px)}
+ .pick .pic{width:min(76%,14vh)}#playbtn{width:min(86%,34vh)}}
+/* album, parents */
+.sheet{width:100%;max-width:960px;background:var(--paper);border-radius:28px;padding:clamp(16px,3vw,30px)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px;margin-top:18px}
+.album div{text-align:center;font-size:15px;line-height:1.15}
+.album .pic{margin:0 auto 6px;width:100%;max-width:120px}
+.album .locked .pic{filter:grayscale(1) brightness(.35);opacity:.22}
+.album button{background:none;padding:0;width:100%}
+.list{margin:14px 0 0;padding:0;list-style:none;columns:2 320px;column-gap:28px}
+.list li{break-inside:avoid;display:flex;align-items:center;gap:10px;padding:5px 0;font-size:16px;line-height:1.2}
+.list label{flex:1;display:flex;align-items:center;gap:10px;min-height:44px}
+.list small{display:block;font-size:14px;color:#6d5075}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--teal)}
+.list button{flex:none;width:44px;height:44px;border-radius:50%;background:var(--sun);display:grid;place-items:center}
+.list .bad{opacity:.5}
+.opts{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:12px}
+.opts label{display:flex;gap:10px;align-items:center;min-height:44px}
+.msg{background:var(--ink);color:#fff;border-radius:18px;padding:12px 20px;max-width:620px;text-align:center}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#confetti i{position:absolute;top:-20px;width:14px;height:20px;border-radius:3px;animation:fall 2.2s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.car{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;min-height:56px;padding:8px 26px}
+#carSay{min-height:2.4em;max-width:640px;font-size:clamp(24px,5vw,36px);font-weight:800;line-height:1.15;text-align:center;display:grid;place-items:center}
+.list li{display:block;padding:7px 0}.list li div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-left:34px;margin-bottom:4px}
+.txt{font:inherit;font-size:18px;width:150px;min-height:44px;border:2px solid var(--ink);border-radius:12px;padding:4px 12px;background:#fff;color:var(--ink)}.opts label{flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<main id="home" class="view">
+  <h1 id="titre">Blind test des dessins animés</h1>
+  <div id="homeRadio" style="display:contents"></div>
+  <div class="levels" id="levels" role="group" aria-label="Nombre de réponses proposées"></div>
+  <button class="big" id="start">Jouer</button>
+  <button class="soft car" id="toCar"><svg width="34" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 17v-5q0-3 5-4l4-6h11l5 6q5 1 5 5v4z" fill="#0fa3a3"/><circle cx="9" cy="17" r="4" fill="#34123f"/><circle cx="25" cy="17" r="4" fill="#34123f"/></svg>Mode voiture</button>
+  <p class="msg" id="homeMsg" role="status" hidden></p>
+  <div class="row">
+    <button class="soft" id="toAlbum">Mon album</button>
+    <button class="soft" id="toParents">Coin des parents</button>
+  </div>
+</main>
+
+<main id="game" class="view" hidden>
+  <div class="top">
+    <button id="quit" aria-label="Retour à l'accueil"><svg width="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10"/></svg></button>
+    <div class="stars" id="stars" role="img"></div>
+  </div>
+  <p id="say" role="status"></p>
+  <button id="playbtn" aria-label="Écouter ou mettre en pause la chanson"></button>
+  <div class="cards" id="cards"></div>
+  <button class="big" id="next">Suivant</button>
+</main>
+
+<main id="end" class="view" hidden>
+  <h1 id="endTitle"></h1>
+  <div class="stars" id="endStars" role="img" style="flex:none"></div>
+  <div class="sheet"><h2 id="endSub"></h2><div class="album" id="endAlbum"></div></div>
+  <div class="row"><button class="big" id="again">Rejouer</button><button class="soft" id="endHome">Accueil</button></div>
+</main>
+
+<main id="album" class="view" hidden>
+  <div class="row"><h1>Mon album</h1><button class="soft" data-home>Accueil</button></div>
+  <div class="sheet"><h2 id="albumCount"></h2><p id="albumHint"></p><div class="album" id="albumGrid"></div></div>
+</main>
+
+<main id="parents" class="view" hidden>
+  <div class="row"><h1>Coin des parents</h1><button class="soft" data-home>Accueil</button></div>
+  <div class="sheet">
+    <p>Décochez ce que votre enfant ne connaît pas. Le bouton jaune fait écouter l'extrait.</p>
+    <div class="opts">
+      <label for="optNom">Prénom de l'enfant <input class="txt" id="optNom" maxlength="20" autocomplete="off"></label>
+      <label for="optDit">Comment ça se prononce <input class="txt" id="optDit" maxlength="24" autocomplete="off"></label>
+    </div>
+    <p style="font-size:15px">Le prénom reste sur cet appareil. La prononciation est facultative.</p>
+    <div class="opts">
+      <label><input type="checkbox" id="optVoice"> Voix qui encourage et félicite</label>
+      <label><input type="checkbox" id="optRead"> Lire les réponses à voix haute pendant la chanson</label>
+    </div>
+    <div class="row" style="justify-content:flex-start;margin-top:12px" id="eras"></div>
+    <p class="msg" id="parMsg" role="status" hidden style="margin-top:12px"></p>
+    <ul class="list" id="list"></ul>
+    <p style="margin-top:16px;font-size:15px">Les chansons sont les extraits officiels de 30 secondes diffusés par Apple Music : il faut une connexion internet.</p>
+    <div class="row" style="justify-content:flex-start;margin-top:12px"><button class="soft" id="reset" style="background:#ffd9d0">Vider l'album</button></div>
+  </div>
+</main>
+<main id="car" class="view" hidden>
+  <h1>Mode voiture</h1>
+  <p id="carSay" role="status"></p>
+  <p id="carStars" style="font-weight:800;font-size:24px;color:var(--paper);min-height:1.35em"></p>
+  <div id="carRadio" style="display:contents"></div>
+  <div class="row"><button class="big" id="carYes">Trouvé !</button><button class="soft" id="carNext">Passer</button><button class="soft" id="carQuit">Arrêter</button></div>
+  <p class="msg">La radio pose les questions, donne un indice, puis la réponse. Le passager appuie sur « Trouvé ! » quand l'enfant a la bonne réponse. À lancer avant de partir, écran allumé.</p>
+</main>
+<div id="confetti" aria-hidden="true"></div>
+
+<script>
+// Catalogue du jeu : un dessin animé (k, n = nom, an = année, c = indice lu à voix haute, art = symbole)
+// et ses chansons s : [titre, recherche Apple Music, ce que le titre trouvé doit contenir, identifiant Apple Music].
+// art = [couleur de fond, formes dans un carré de 100 x 100]. Ce sont des objets, jamais les personnages.
+const K = '#34123f', W = '#fff8ec', Y = '#ffd23f', R = '#e2233f', O = '#ff8a2b', G1 = '#2fa35a', B = '#2563c9', N = '#8a4b1f';
+const turn = (n, d) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${i * 360 / n} 50 50)">${d}</g>`).join('');
+const dot = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
+const L = (d, s, w = 5) => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+const TRACKS = [
+  { k: 'belle', n: 'La Belle et la Bête', an: 1991, c: "Il y a une rose magique, et une théière qui parle.",
+    s: [["C'est la fête", "c'est la fête la belle et la bête", /fête/i, 1442311443], ['Histoire éternelle', 'histoire éternelle la belle et la bête', /histoire [ée]ternelle/i, 1442311736]],
+    art: ['#3b4fb8', L('M50 52v38', G1) + P('M50 76q16-14 22 0q-12 8-22 0', G1) + P('M28 30q0 30 22 30t22-30q-8 2-11-8q-6 8-11-4q-5 12-11 4q-3 10-11 8z', R)] },
+  { k: 'aladdin', n: 'Aladdin', an: 1992, c: "On y voyage sur un tapis volant.",
+    s: [['Ce rêve bleu', 'ce rêve bleu aladdin', /r[êe]ve bleu/i, 1460038149], ['Je suis ton meilleur ami', 'je suis ton meilleur ami aladdin', /meilleur ami/i, 1460038143]],
+    art: ['#5b2a9b', P('M62 14a26 26 0 1016 40a22 22 0 01-16-40z', Y) + P('M0 76q26-22 52-4t48-8v36H0z', O) + P('M0 88q30-14 60-2t40-4v18H0z', '#e0701c') + dot(22, 24, 3, W) + dot(82, 20, 3, W) + dot(30, 46, 2.5, W)] },
+  { k: 'lion', n: 'Le Roi Lion', an: 1994, c: "C'est un petit animal de la savane qui deviendra roi.",
+    s: [['Hakuna Matata', 'hakuna matata le roi lion', /hakuna matata/i, 724918532], ["L'histoire de la vie", "l'histoire de la vie le roi lion", /histoire de la vie/i, 724918467], ['Je voudrais déjà être roi', 'je voudrais déjà être roi le roi lion', /[êe]tre roi/i, 724918476]],
+    art: ['#ffb02e', dot(50, 58, 26, '#ff6a2b') + P('M0 62h100v38H0z', '#a8431a') + L('M70 66V34', K, 6) + P('M40 36q30-28 56 0z', K) + P('M10 64l4-12 6 8 6-10 6 10 6-8 2 12z', '#7d2c10')] },
+  { k: 'poca', n: 'Pocahontas', an: 1995, c: "Elle vit dans la forêt et elle écoute le vent.",
+    s: [["L'air du vent", "l'air du vent pocahontas", /air du vent/i, 1561429262]],
+    art: ['#1f8fa8', L('M8 30h46q14 0 14-10t-12-8M8 48h70q14 0 14 12t-14 10M8 66h38q12 0 12 10t-12 9', W, 6) + P('M70 34q2-16 20-16q0 18-20 16zM18 88q0-14 16-14q0 16-16 14z', O)] },
+  { k: 'toy', n: 'Toy Story', an: 1995, c: "Les jouets prennent vie quand on quitte la chambre.",
+    s: [['Je suis ton ami', 'je suis ton ami toy story', /ton ami/i, 712972735]],
+    art: ['#58b9f2', P('M12 50h76v40H12z', '#c98f49') + P('M12 50l-6-14h38l6 14zM88 50l6-14H56l-6 14z', '#e0ab66') + dot(34, 34, 14, R) + P('M54 14l22 8-8 24-22-8z', Y) + P('M12 50h76v40H12z', '#c98f49') + P('M42 62h16v10H42z', '#8a5a2b')] },
+  { k: 'bossu', n: 'Le Bossu de Notre-Dame', an: 1996, c: "Le héros sonne les cloches d'une grande église.",
+    s: [['Les cloches de Notre-Dame', 'les cloches de notre-dame le bossu de notre-dame', /cloches/i, 724318284]],
+    art: ['#364a7a', P('M50 14q26 4 26 40q0 14 10 22H14q10-8 10-22q0-36 26-40z', Y) + P('M12 72h76v9H12z', '#e0a300') + dot(50, 87, 8, '#e0a300') + dot(50, 13, 6, '#e0a300')] },
+  { k: 'hercule', n: 'Hercule', an: 1997, c: "Il est très très fort, et son papa vit sur l'Olympe.",
+    s: [['De zéro en héros', 'de zéro en héros hercule', /z[ée]ro/i, 724833854], ['Le monde qui est le mien', 'le monde qui est le mien hercule', /le mien/i, 724833323]],
+    art: ['#f27a3d', P('M22 14h56v10H22zM18 82h64v10H18zM29 24h42v58H29z', W) + L('M38 30v46M50 30v46M62 30v46', '#e0c48c')] },
+  { k: 'anastasia', n: 'Anastasia', an: 1997, c: "Une princesse perdue, en Russie, cherche sa famille.",
+    s: [['Loin du froid de décembre', 'loin du froid de décembre anastasia', /d[ée]cembre/i, 1443994461]],
+    art: ['#7d2e8d', P('M20 70L14 32l18 16 18-28 18 28 18-16-6 38z', Y) + P('M20 72h60v12H20z', '#f2a900') + dot(50, 60, 6, R)] },
+  { k: 'dragon', n: 'Dragon Ball', an: 1995, c: "Un garçon très fort, aux cheveux en pointes, adore les arts martiaux.",
+    s: [['Générique de Dragon Ball Z', 'dragon ball z générique ariane', /dragon ball z/i, 978906160], ['Générique de Dragon Ball', 'dragon ball générique ariane', /dragon ball \(/i, 978905852]],
+    art: ['#f27a3d', P('M0 40h100v18H0z', K) + P('M40 50l-18 40 14 4 16-38zM60 50l18 40-14 4-16-38z', K) + P('M38 36h24v26H38z', '#5e3a6d') + L('M24 84l12 4M76 84l-12 4', Y, 4)] },
+  { k: 'pokemon', n: 'Pokémon', an: 1997, c: "Un dresseur et ses petites créatures veulent gagner tous les combats.",
+    s: [['Générique', 'pokémon générique', /pok[ée]mon/i, 1556576990]],
+    art: ['#3c56c4', P('M56 6L22 56h22l-8 38 42-54H54z', Y)] },
+  { k: 'mulan', n: 'Mulan', an: 1998, c: "En Chine, une jeune fille part à l'armée à la place de son père.",
+    s: [['Comme un homme', 'comme un homme mulan', /comme un homme/i, 1443910051], ['Réflexion', 'réflexion mulan marie galey', /r[ée]flexion/i, 1443910046]],
+    art: ['#c7263a', P('M50 86L10 44a56 56 0 0180 0z', W) + L('M50 86L22 34M50 86L37 28M50 86V26M50 86L63 28M50 86L78 34', '#e5a13a', 3) + dot(50, 86, 6, Y)] },
+  { k: 'tarzan', n: 'Tarzan', an: 1999, c: "Il a grandi dans la jungle avec les gorilles.",
+    s: [['Entre deux mondes', 'entre deux mondes tarzan phil collins', /deux mondes/i, 724919303], ['Je veux savoir', 'je veux savoir tarzan phil collins', /veux savoir/i, 724919486]],
+    art: ['#1f7a4a', L('M30 0Q22 44 34 100M68 0q14 40 0 74', '#9bd35a', 7) + P('M30 26q22-8 26 8q-18 8-26-8zM28 62q-22-6-24 10q18 6 24-10zM72 40q20-8 22 8q-16 8-22-8zM68 74q-20-4-20 12q18 2 20-12z', '#9bd35a')] },
+  { k: 'shrek', n: 'Shrek', an: 2001, c: "Un ogre part à l'aventure avec un âne très bavard.",
+    s: [["I'm a Believer", "i'm a believer smash mouth", /believer/i, 1440517522], ['All Star', 'all star smash mouth', /all star/i, 1440517537]],
+    art: ['#7fa650', P('M0 70h100v30H0z', '#3f7f8c') + L('M26 92V30M46 92V18M70 92V36', '#31500f', 5) + L('M26 44V28M46 34V16M70 50V34', N, 11) + L('M12 80h16M56 84h26', '#8cc3cc', 4)] },
+  { k: 'monstres', n: 'Monstres et Compagnie', an: 2001, c: "Des monstres entrent dans les chambres par la porte du placard.",
+    s: [["Si je ne t'avais pas", "si je ne t'avais pas monstres et cie", /t.avais pas/i, 1437456590]],
+    art: ['#2a3a6b', dot(76, 24, 12, '#ffe9a8') + P('M10 36h9v52h-9zM82 56h9v32h-9z', N) + P('M14 60h74v18H14z', '#4c9be0') + P('M20 48h24v13H20z', W) + P('M44 54h44v14H44z', '#7fc1f2')] },
+  { k: 'spies', n: 'Totally Spies', an: 2001, c: "Trois copines sont aussi des espionnes.",
+    s: [['Générique', 'totally spies générique', /spies|here we go/i, 1777785599]],
+    art: ['#ff5fa2', P('M8 38h36v12q-2 18-18 18T8 50zM56 38h36v12q-2 18-18 18T56 50z', K) + L('M8 40h84', K, 7) + L('M16 48l8 8M64 48l8 8', W, 4)] },
+  { k: 'ours', n: 'Frère des ours', an: 2003, c: "Un garçon est transformé en gros animal poilu.",
+    s: [['En chemin', 'en chemin phil collins frère des ours', /en chemin/i, 724181232]],
+    art: ['#4f86b8', P('M0 84L34 22l22 38 14-22 30 46v16H0z', '#2d4f78') + P('M34 22l12 21-8-3-6 7-9-5z', W) + P('M70 38l9 14-7-2-6 4-3-6z', W) + P('M0 84h100v16H0z', G1)] },
+  { k: 'peppa', n: 'Peppa Pig', an: 2004, c: "Elle adore sauter dans la boue avec son petit frère.",
+    s: [["C'est Peppa Pig", "c'est peppa pig", /c.est peppa/i, 1833771852]],
+    art: ['#8fd3f5', `<ellipse cx="50" cy="82" rx="44" ry="13" fill="${N}"/>` + P('M22 20h20v42h10q8 4 6 14H22z', R) + P('M54 14h20v42h10q8 4 6 14H54z', R) + P('M20 18h24v8H20zM52 12h24v8H52z', W) + dot(12, 62, 4, N) + dot(92, 54, 3.5, N)] },
+  { k: 'madagascar', n: 'Madagascar', an: 2005, c: "Des animaux du zoo se retrouvent sur une île.",
+    s: [['I Like to Move It', 'i like to move it madagascar', /move it/i, 1451766573]],
+    art: ['#ff9d3c', dot(76, 26, 14, Y) + P('M0 80q50-20 100 0v20H0z', '#ffe8b0') + L('M44 84q8-26 0-46', N, 9) + P('M44 38q-26-18-36 6q18-10 36-6zM44 38q-20 2-24 24q16-6 24-24zM44 38q26-20 38 4q-20-8-38-4zM44 38q22 2 24 24q-18-6-24-24z', '#1f9a55')] },
+  { k: 'cars', n: 'Cars', an: 2006, c: "Les voitures parlent et font la course.",
+    s: [['Life Is a Highway', 'life is a highway rascal flatts', /highway/i, 1440667482]],
+    art: ['#7ec9e8', L('M20 92V12', K, 6) + P('M22 12h64v44H22z', W) + P('M22 12h16v11H22zM54 12h16v11H54zM38 23h16v11H38zM70 23h16v11H70zM22 34h16v11H22zM54 34h16v11H54zM38 45h16v11H38zM70 45h16v11H70z', K)] },
+  { k: 'grenouille', n: 'La Princesse et la Grenouille', an: 2009, c: "Un baiser, et hop, ils deviennent tous les deux tout verts.",
+    s: [['Au bout du rêve', 'au bout du rêve la princesse et la grenouille', /bout du r/i, 724412273]],
+    art: ['#1d6f78', P('M10 70a40 16 0 1080 0 40 16 0 00-32-14l-8 14-6-15a40 16 0 00-34 15z', '#5fbf5a') + P('M50 66q-26-6-24-28q14 4 24 28q-10-26 0-42q10 16 0 42q10-24 24-28q2 22-24 28z', '#ffb7cf') + dot(50, 60, 5, Y)] },
+  { k: 'raiponce', n: 'Raiponce', an: 2010, c: "Ses cheveux sont immensément longs.",
+    s: [['Où est la vraie vie ?', 'où est la vraie vie raiponce', /vraie vie/i, 1561427832], ['Je veux y croire', 'je veux y croire raiponce', /y croire/i, 1561427848], ["J'ai un rêve", "j'ai un rêve raiponce", /ai un r[êe]ve/i, 1561427845]],
+    art: ['#4b3a9b', L('M34 6q28 12 6 28t6 28 8 32M50 6q28 12 6 28t6 28 8 32', Y, 11) + P('M26 60h38v9H26z', '#ff5fa2')] },
+  { k: 'minions', n: 'Moi, moche et méchant', an: 2010, c: "De petits bonshommes jaunes font plein de bêtises et adorent les bananes.",
+    s: [['Happy', 'happy pharrell williams', /^happy/i, 863835363]],
+    art: ['#4c7bd9', P('M22 20q-4 58 58 60q8-6 2-14q-38-2-46-46q-8-8-14 0z', Y) + P('M22 22q4-8 14-2l-3-12h-9zM80 80q8-6 2-14l8 2v8z', N)] },
+  { k: 'neiges', n: 'La Reine des neiges', an: 2013, c: "Deux sœurs, un bonhomme de neige, et beaucoup de glace.",
+    s: [['Libérée, délivrée', 'libérée délivrée la reine des neiges', /lib[ée]r[ée]e/i, 1440634679], ['Je voudrais un bonhomme de neige', 'je voudrais un bonhomme de neige', /bonhomme de neige/i, 1440634671], ['Dans un autre monde', 'dans un autre monde la reine des neiges 2', /autre monde/i, 1487751366]],
+    art: ['#2d8fe0', turn(6, L('M50 50V12M50 24l-9-9M50 24l9-9M50 37l-8-8M50 37l8-8', W, 5.5))] },
+  { k: 'patrouille', n: "La Pat' Patrouille", an: 2013, c: "Des chiots partent en mission avec leurs véhicules.",
+    s: [['Générique', "pat'patrouille générique", /pat.{0,3}patrouille/i, 1475682532]],
+    art: ['#ffb765', `<ellipse cx="50" cy="66" rx="23" ry="19" fill="${N}"/><ellipse cx="20" cy="46" rx="9" ry="12" fill="${N}"/><ellipse cx="39" cy="27" rx="9" ry="13" fill="${N}"/><ellipse cx="61" cy="27" rx="9" ry="13" fill="${N}"/><ellipse cx="80" cy="46" rx="9" ry="12" fill="${N}"/>`] },
+  { k: 'lego', n: 'La Grande Aventure Lego', an: 2014, c: "Tout est construit en petites briques.",
+    s: [['Everything Is Awesome', 'everything is awesome tegan and sara lonely island', /awesome/i, 1455294724]],
+    art: ['#8d6fd1', P('M8 60h40v26H8z', R) + P('M52 60h40v26H52z', B) + P('M30 32h40v26H30z', Y) + P('M58 8l20 6-6 20-14-4z', G1)] },
+  { k: 'vaiana', n: 'Vaiana', an: 2016, c: "Elle traverse l'océan sur un bateau pour sauver son île.",
+    s: [['Le bleu lumière', 'le bleu lumière vaiana', /bleu lumi/i, 1440802187], ['Pour les hommes', 'pour les hommes vaiana', /pour les hommes/i, 1440802198], ['Notre paradis', 'notre paradis vaiana 2', /notre paradis/i, 1780855986]],
+    art: ['#ffb765', dot(76, 26, 12, '#fff0a8') + P('M46 12q36 18 26 54H46z', W) + L('M44 10v62', N) + P('M16 68h66q-6 16-20 16H34q-14 0-18-16z', '#a8602b') + P('M0 82q12-10 25 0t25 0 25 0 25 0v18H0z', '#0fa3c4')] },
+  { k: 'trolls', n: 'Les Trolls', an: 2016, c: "Ils ont de grands cheveux colorés, et ils adorent les câlins.",
+    s: [["Can't Stop the Feeling!", "can't stop the feeling justin timberlake", /stop the feeling/i, 1154239184]],
+    art: ['#36a9c1', L('M12 82a38 38 0 0176 0', R, 10) + L('M22 82a28 28 0 0156 0', Y, 10) + L('M32 82a18 18 0 0136 0', '#8fd14f', 10) + dot(17, 84, 12, W) + dot(30, 88, 9, W) + dot(83, 84, 12, W) + dot(70, 88, 9, W)] },
+  { k: 'scene', n: 'Tous en scène', an: 2016, c: "Des animaux participent à un concours de chant.",
+    s: [['Faith', 'faith stevie wonder ariana grande', /^faith/i, 1440895906]],
+    art: ['#3a1748', P('M0 82h100v18H0z', '#c98f49') + P('M0 0h100v16q-12 14-25 0-12 14-25 0-12 14-25 0-12 14-25 0z', '#ff5a4c') + P('M0 10h16q8 40-4 72H0zM100 10H84q-8 40 4 72h12z', R) + P('M50 16L28 82h44z', '#ffe9a8')] },
+  { k: 'coco', n: 'Coco', an: 2017, c: "Un garçon qui adore la guitare visite le monde de ses ancêtres, au Mexique.",
+    s: [["Ne m'oublie pas", "ne m'oublie pas coco", /oublie pas/i, 1440876112], ['Un poco loco', 'un poco loco coco', /poco loco/i, 1440876471]],
+    art: ['#6a2c91', `<g transform="rotate(38 50 50)">${P('M46 4h8v46h-8z', N) + P('M42 0h16v12H42z', K) + P('M50 40q18 0 16 14q-2 6 4 12q8 28-20 28t-20-28q6-6 4-12q-2-14 16-14z', O) + dot(50, 62, 8, K) + P('M40 80h20v5H40z', N)}</g>`] },
+  { k: 'bluey', n: 'Bluey', an: 2018, c: "Une petite chienne bleue joue tout le temps avec sa sœur et son papa.",
+    s: [['Générique', 'bluey theme tune', /bluey/i, 1572744278]],
+    art: ['#ffd98a', dot(50, 50, 36, '#4c9be0') + P('M50 14a36 36 0 0131 18L50 50zM81 68a36 36 0 01-31 18V50zM19 68a36 36 0 010-36l31 18z', W) + dot(50, 50, 7, O)] },
+  { k: 'encanto', n: 'Encanto', an: 2021, c: "Dans cette famille, presque tout le monde a un pouvoir magique.",
+    s: [['Ne parlons pas de Bruno', 'ne parlons pas de bruno encanto', /bruno/i, 1594753130], ['La famille Madrigal', 'la famille madrigal encanto', /madrigal/i, 1594753124]],
+    art: ['#17a589', P('M48 50Q20 6 8 30q0 24 40 22Q12 60 22 80q14 12 26-26zM52 50Q80 6 92 30q0 24-40 22q36 8 26 28q-14 12-26-26z', '#ff7fa8') + dot(24, 34, 7, W) + dot(76, 34, 7, W) + L('M50 34v40', K, 7) + L('M50 34l-9-14M50 34l9-14', K, 3)] },
+  { k: 'mario', n: 'Super Mario Bros, le film', an: 2023, c: "Un plombier à moustache arrive dans un royaume rempli de champignons.",
+    s: [['Peaches', 'peaches jack black', /peaches/i, 1679090503]],
+    art: ['#6fc3ff', dot(40, 56, 28, '#ffab6b') + dot(60, 56, 28, '#ff9457') + L('M50 30q-6 26 2 50', '#e8713a', 4) + L('M50 32V16', N) + P('M52 24q14-16 32-8q-10 18-32 8z', G1)] },
+  { k: 'kpop', n: 'KPop Demon Hunters', an: 2025, c: "Trois chanteuses combattent des démons en secret.",
+    s: [['Golden', 'golden huntr/x kpop demon hunters', /^golden/i, 1820264150], ['Soda Pop', 'soda pop saja boys', /soda pop/i, 1820264147]],
+    art: ['#e33fa1', `<g transform="rotate(-38 50 54)">${P('M43 48h14l-3 46h-8z', K) + P('M39 42h22v9H39z', Y) + dot(50, 26, 18, '#e9e4f2') + L('M34 20h32M33 32h34M44 11v31M56 11v31', '#a79fc0', 2.5)}</g>`] },
+];
+TRACKS.forEach(t => { t.songs = t.s.map(([title, q, ok, id], i) => ({ t, title, q, ok, id, key: t.k + i })); });
+const SONGS = TRACKS.flatMap(t => t.songs);
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const ROUND = 8;
+// {n} = prénom de l'enfant, saisi dans le coin des parents et gardé sur l'appareil seulement.
+const met = (txt, n) => n ? txt.replaceAll('{n}', n) : txt.replace(/^\{n\}, (.)/, (_, c) => c.toUpperCase()).replace(/,? \{n\}/g, '');
+const nom = txt => met(txt, st.nom);
+const dit = txt => met(st.nom ? txt.replaceAll(st.nom, '{n}') : txt, st.dit || st.nom);
+const byK = Object.fromEntries(TRACKS.map(t => [t.k, t]));
+const pic = t => `<svg class="pic" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="${t.art[0]}"/>${t.art[1]}</svg>`;
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const speaker = '<svg width="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path d="M16 8q4 4 0 8M18.500 5q7 7 0 14" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/></svg>';
+const star = c => `<svg class="${c}" viewBox="-6 -6 112 112" aria-hidden="true"><path d="M50 4l14 30 33 4-24 23 6 33-29-16-29 16 6-33L3 38l33-4z"/></svg>`;
+
+/* ---------- réglages mémorisés ---------- */
+const st = { level: 3, voice: true, read: true, off: [], album: [], url: {}, nom: '', dit: '' };
+try { Object.assign(st, JSON.parse(localStorage.getItem('blindtest') || '{}')); } catch {}
+const save = () => { try { localStorage.setItem('blindtest', JSON.stringify(st)); } catch {} };
+
+/* ---------- la radio ---------- */
+const radio = `<svg class="radio" viewBox="0 0 420 300" aria-hidden="true">
+<ellipse cx="210" cy="284" rx="170" ry="12" fill="#9f2430"/>
+<g class="note"><path d="M56 60v-34l24-6v34" fill="none" stroke="#ffd23f" stroke-width="7"/><circle cx="49" cy="60" r="9" fill="#ffd23f"/><circle cx="73" cy="54" r="9" fill="#ffd23f"/></g>
+<g class="note b"><path d="M364 66v-38q14 4 14 18" fill="none" stroke="#fff8ec" stroke-width="7" stroke-linecap="round"/><circle cx="356" cy="67" r="10" fill="#fff8ec"/></g>
+<g class="bodyr">
+<path d="M130 74q0-44 80-44t80 44" fill="none" stroke="#34123f" stroke-width="13"/><path d="M308 70L346 14" stroke="#34123f" stroke-width="6" stroke-linecap="round"/><circle cx="347" cy="13" r="9" fill="#ffd23f"/>
+<rect x="40" y="68" width="340" height="206" rx="46" fill="#087d80"/><rect x="40" y="68" width="340" height="190" rx="46" fill="#15b8b2"/>
+<path d="M62 112q4-28 34-30h200" fill="none" stroke="#8ceae0" stroke-width="7" stroke-linecap="round"/>
+<g class="cone"><circle cx="104" cy="182" r="48" fill="#34123f"/><circle cx="104" cy="182" r="36" fill="#5e3a6d"/><circle cx="104" cy="182" r="16" fill="#ffd23f"/></g>
+<g class="cone"><circle cx="316" cy="182" r="48" fill="#34123f"/><circle cx="316" cy="182" r="36" fill="#5e3a6d"/><circle cx="316" cy="182" r="16" fill="#ffd23f"/></g>
+<circle cx="176" cy="124" r="24" fill="#fff"/><circle cx="244" cy="124" r="24" fill="#fff"/>
+<g class="eye"><circle cx="180" cy="127" r="11" fill="#34123f"/><circle cx="240" cy="127" r="11" fill="#34123f"/><circle cx="184" cy="122" r="4" fill="#fff"/><circle cx="244" cy="122" r="4" fill="#fff"/></g>
+<circle cx="210" cy="200" r="40" fill="#fff8ec"/><circle cx="210" cy="200" r="40" fill="none" stroke="#087d80" stroke-width="6"/>
+<path class="ic-play" d="M198 180l30 20-30 20z" fill="#ff5a4c" stroke="#ff5a4c" stroke-width="6" stroke-linejoin="round"/>
+<g class="ic-pause" fill="#ff5a4c"><rect x="194" y="180" width="12" height="40" rx="4"/><rect x="214" y="180" width="12" height="40" rx="4"/></g>
+</g></svg>`;
+$('homeRadio').innerHTML = radio; $('playbtn').innerHTML = radio; $('carRadio').innerHTML = radio;
+const face = () => { for (const g of [$('playbtn'), $('homeRadio'), $('carRadio')]) {
+  const on = !audio.paused; g.classList.toggle('playing', on);
+  g.querySelector('.ic-play').style.display = on ? 'none' : ''; g.querySelector('.ic-pause').style.display = on ? '' : 'none'; } };
+
+/* ---------- son ---------- */
+const audio = new Audio(); audio.preload = 'auto';
+for (const e of ['play', 'pause', 'ended']) audio.addEventListener(e, () => face());
+let ac;
+const beep = notes => { try {
+  ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  notes.forEach(([f, at, d = .18]) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); });
+} catch {} };
+const synth = window.speechSynthesis;
+const frVoice = () => { const v = synth?.getVoices().filter(v => /^fr/i.test(v.lang)) || []; return v.find(v => /fr.FR/i.test(v.lang)) || v[0]; };
+let talkId = 0;
+const hush = () => { talkId++; synth?.cancel(); audio.volume = 1; };
+// Lit une suite de phrases en baissant la musique ; onStep(i) signale la phrase en cours.
+const speak = (texts, onStep = () => {}) => {
+  hush(); if (!synth) return; const id = talkId; audio.volume = .18;
+  const step = i => {
+    if (id !== talkId) return;
+    onStep(i < texts.length ? i : -1);
+    if (i >= texts.length) { audio.volume = 1; return; }
+    const u = new SpeechSynthesisUtterance(dit(texts[i])); let done = false;
+    const go = () => { if (!done) { done = true; clearTimeout(tm); step(i + 1); } };
+    const tm = setTimeout(go, 6000);
+    u.lang = 'fr-FR'; u.rate = .95; u.pitch = 1.15; const v = frVoice(); if (v) u.voice = v;
+    u.onend = u.onerror = go; synth.speak(u);
+  };
+  step(0);
+};
+
+/* ---------- extraits Apple Music ---------- */
+let seq = 0;
+const jsonp = url => new Promise((res, rej) => {
+  const cb = 'itcb' + (++seq), s = document.createElement('script');
+  const end = (f, v) => { clearTimeout(tm); s.remove(); window[cb] = () => {}; f(v); };
+  const tm = setTimeout(() => end(rej, new Error('délai')), 12000);
+  window[cb] = d => end(res, d); s.onerror = () => end(rej, new Error('réseau'));
+  s.src = `https://itunes.apple.com/${url}&country=FR&callback=${cb}`; document.head.append(s);
+});
+const live = {};   // adresses confirmées pendant cette visite
+let boot;
+const lookupAll = () => boot ??= (async () => {
+  const ids = SONGS.filter(t => t.id).map(t => t.id); if (!ids.length) return;
+  const d = await jsonp(`lookup?id=${ids.join(',')}`);
+  for (const r of d.results) { const t = SONGS.find(t => t.id === r.trackId); if (t && r.previewUrl) live[t.key] = st.url[t.key] = r.previewUrl; }
+  save();
+})().catch(() => { boot = null; });
+const find = async t => {
+  await lookupAll();
+  if (live[t.key]) return live[t.key];
+  try {
+    const d = await jsonp(`search?term=${encodeURIComponent(t.q)}&media=music&entity=song&limit=15`);
+    const r = d.results.find(r => r.previewUrl && t.ok.test(r.trackName) && !/karaok|instrumental|tribute|cover/i.test(r.trackName + r.collectionName + r.artistName));
+    if (r) { live[t.key] = st.url[t.key] = r.previewUrl; save(); return r.previewUrl; }
+  } catch {}
+  return st.url[t.key] || null;
+};
+
+// Une chanson au hasard du dessin animé, en évitant celle entendue la dernière fois.
+const lastHeard = {};
+const findOne = async t => {
+  for (const s of shuffle(t.songs).sort((a, b) => (lastHeard[t.k] === a.key) - (lastHeard[t.k] === b.key))) {
+    const url = await find(s); if (url) { lastHeard[t.k] = s.key; return { t, s, url }; } }
+  return null;
+};
+
+/* ---------- navigation ---------- */
+const show = id => { hush(); clearTimeout(readTm); stopCar(); audio.pause(); for (const v of document.querySelectorAll('.view')) v.hidden = v.id !== id; scrollTo(0, 0); };
+const note = (el, txt) => { $(el).hidden = !txt; $(el).textContent = txt || ''; };
+const pool = () => TRACKS.filter(t => !st.off.includes(t.k));
+
+/* ---------- partie ---------- */
+let G = null, readTm, busy = false;
+const OK = ['Ouiiii ! Bravo {n} !', 'Youpi ! Super {n} !', 'Waouh ! Quelle oreille, {n} !', 'Incroyable ! Tu es trop fort, {n} !', 'Hourra ! Bien joué, champion !', 'Yes ! Je saute de joie, {n} !', 'Oh là là, tu m’épates, {n} !'];
+const PUSH = ['Continue comme ça !', 'Allez, on en trouve encore une !', 'Tu es en pleine forme !', 'Je suis très fier de toi !', 'Rien ne t’arrête !', 'Prêt pour la suite ?'];
+const SOFT = ['Pas grave {n}, la prochaine est pour toi !', 'Elle était difficile, celle-là ! Tu vas te rattraper, {n}.', 'On la retiendra pour la prochaine fois. Allez {n}, courage !'];
+const serie = n => n >= 3 ? ` Et de ${n} d'affilée !` : '';
+const NO = ['Oh, presque {n} ! Écoute encore.', 'Pas tout à fait, mais tu chauffes !', "Pas celui-là ! Allez {n}, tu vas y arriver !", 'Ouh, elle est coquine, cette chanson ! Essaie encore.'];
+const HELLO = ['Salut {n} ! Ouvre grand tes oreilles, et dis le nom du dessin animé. C’est parti !', 'Coucou {n} ! Prêt pour le grand blind test ? Écoute bien la chanson !'];
+const INTRO = ['{n}, voilà la chanson numéro', 'Attention les oreilles ! Chanson numéro', 'Allez {n}, on continue ! Chanson numéro', 'Oh, celle-ci, je l’adore ! Chanson numéro'];
+const CLUE = ['Psst {n}, un petit indice.', 'Je t’aide un peu, {n}.', 'Indice secret, rien que pour toi !'];
+const REVEAL = ['Roulement de tambour… C’était', 'Alors {n}, tu avais trouvé ? C’était', 'Et la réponse est… '];
+const one = a => a[Math.random() * a.length | 0];
+
+const start = async () => {
+  if (busy) return; busy = true;
+  audio.muted = true; audio.play().catch(() => {}); audio.muted = false; // autorise le son sur tablette
+  note('homeMsg', 'Je prépare les chansons…');
+  const queue = shuffle(pool()), songs = [];
+  // D'abord les dessins animés pas encore gagnés, pour remplir l'album.
+  queue.sort((a, b) => st.album.includes(a.k) - st.album.includes(b.k));
+  const mix = shuffle(queue.slice(0, ROUND)).concat(queue.slice(ROUND));
+  for (const t of mix) { if (songs.length === ROUND) break; const f = await findOne(t); if (f) songs.push(f); else if (!boot) break; }
+  busy = false;
+  if (!songs.length) { note('homeMsg', "Je n'arrive pas à trouver les chansons. Vérifie la connexion internet, puis appuie encore sur Jouer."); return; }
+  note('homeMsg', ''); G = { songs, i: 0, res: [], won: [] }; show('game'); round();
+};
+const drawStars = el => { el.innerHTML = G.songs.map((_, i) => star((G.res[i] === undefined ? '' : G.res[i] ? 'on' : 'half') + (i === G.i ? ' now' : ''))).join('');
+  el.setAttribute('aria-label', `${G.res.filter(Boolean).length} étoiles sur ${G.songs.length}`); };
+const play = () => audio.play().catch(e => {
+  if (e.name === 'NotAllowedError') $('say').textContent = 'Appuie sur la radio !';
+});
+const round = () => {
+  const { t, url } = G.songs[G.i]; hush(); clearTimeout(readTm);
+  G.miss = 0; G.done = false; drawStars($('stars'));
+  $('say').textContent = nom("{n}, c'est quel dessin animé ?"); $('next').classList.remove('show');
+  const all = pool().length >= st.level ? pool() : TRACKS;
+  G.opts = shuffle([t, ...shuffle(all.filter(x => x !== t)).slice(0, st.level - 1)]);
+  const c = $('cards'); c.dataset.n = st.level; c.style.setProperty('--n', st.level);
+  c.innerHTML = G.opts.map(o => `<div class="card" data-k="${o.k}"><button class="pick">${pic(o)}<span>${esc(o.n)}</span></button><button class="hear" aria-label="Écouter le nom : ${esc(o.n)}">${speaker}</button></div>`).join('');
+  audio.src = url; play();
+  if (st.read) readTm = setTimeout(readCards, 9000);
+};
+const readCards = () => { if (G.done) return;
+  const cs = [...$('cards').children].filter(c => !c.classList.contains('no'));
+  speak(cs.map(c => byK[c.dataset.k].n), i => cs.forEach((c, j) => c.classList.toggle('talk', i === j))); };
+$('cards').onclick = e => {
+  const card = e.target.closest('.card'); if (!card || !e.target.closest('button')) return;
+  const o = byK[card.dataset.k], { t } = G.songs[G.i];
+  if (e.target.closest('.hear')) { clearTimeout(readTm); speak([o.n]); return; }
+  if (G.done || card.classList.contains('no')) return;
+  clearTimeout(readTm); for (const c of $('cards').children) c.classList.remove('talk');
+  if (o !== t) {
+    G.miss++; card.classList.add('no'); hush(); beep([[220, 0], [175, .16]]);
+    const m = nom(one(NO)); $('say').textContent = m; if (st.voice) speak([m]);
+    if (audio.paused) { if (audio.ended) audio.currentTime = 0; play(); }
+    return;
+  }
+  G.done = true; G.res[G.i] = !G.miss; G.run = G.miss ? 0 : (G.run || 0) + 1; drawStars($('stars'));
+  if (!st.album.includes(t.k)) { st.album.push(t.k); G.won.push(t.k); save(); }
+  for (const c of $('cards').children) c.classList.add(c === card ? 'yes' : 'no');
+  hush(); beep([[523, 0], [659, .12], [784, .24], [1047, .36, .4]]); confetti(40);
+  const m = nom(one(OK)); $('say').textContent = `${m} C'était ${t.n}.`;
+  if (st.voice) speak([`${m} C'était ${t.n} !${serie(G.run)} ${one(PUSH)}`]);
+  if (audio.ended) { audio.currentTime = 0; } play();
+  $('next').textContent = G.i + 1 < G.songs.length ? 'Suivant' : 'Voir mes étoiles';
+  $('next').classList.add('show'); $('next').focus({ preventScroll: true }); $('next').scrollIntoView({ block: 'nearest' });
+};
+$('next').onclick = () => { if (!G.done) return; if (++G.i < G.songs.length) { scrollTo(0, 0); round(); } else finish(); };
+$('playbtn').onclick = () => { if (audio.paused) { if (audio.ended) audio.currentTime = 0; play(); } else audio.pause(); };
+// Un extrait qui ne se charge pas : on le remplace par un autre, sans pénaliser l'enfant.
+audio.addEventListener('error', async () => {
+  if ($('game').hidden || !G || G.done || !audio.getAttribute('src')) return;
+  const g = G, { t: bad, s: bs } = g.songs[g.i]; delete live[bs.key]; delete st.url[bs.key]; g.bad = (g.bad || new Set()).add(bad.k);
+  if (g.bad.size > 3) { show('home'); note('homeMsg', 'Les chansons ne se chargent pas. Vérifie la connexion internet, puis réessaie.'); return; }
+  $('say').textContent = 'Je cherche une autre chanson…';
+  for (const t of shuffle(pool())) { if (g.bad.has(t.k) || g.songs.some(s => s.t === t)) continue;
+    const f = await findOne(t); if (G !== g || $('game').hidden) return; if (f) { g.songs[g.i] = f; round(); return; } }
+  g.songs.splice(g.i, 1); if (g.i < g.songs.length) round(); else if (g.i) finish(); else { show('home'); note('homeMsg', 'Les chansons ne se chargent pas. Vérifie la connexion internet, puis réessaie.'); }
+});
+const finish = () => {
+  const n = G.res.filter(Boolean).length; show('end');
+  $('endTitle').textContent = nom(n === G.songs.length ? 'Toutes les étoiles ! Tu es un champion, {n} !' : n ? `${n} étoile${n > 1 ? 's' : ''}, bravo {n} !` : 'Bien joué, {n} !');
+  G.i = -1; drawStars($('endStars'));
+  const list = G.won.length ? G.won : G.songs.map(s => s.t.k);
+  $('endSub').textContent = G.won.length ? 'Nouvelles images pour ton album' : 'Les dessins animés de la partie';
+  $('endAlbum').innerHTML = list.map(k => `<div>${pic(byK[k])}${esc(byK[k].n)}</div>`).join('');
+  confetti(90); beep([[523, 0], [659, .15], [784, .3], [1047, .45], [784, .6], [1047, .75, .6]]);
+  if (st.voice) setTimeout(() => { if (!$('end').hidden) speak([$('endTitle').textContent]); }, 1300);
+};
+const confetti = n => { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const c = $('confetti'), col = ['#ffd23f', '#15b8b2', '#fff8ec', '#34123f', '#ff9bb0'];
+  c.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${col[i % 5]};animation-delay:${Math.random() * .7}s"></i>`).join('');
+  clearTimeout(confetti.t); confetti.t = setTimeout(() => c.innerHTML = '', 3200); };
+
+/* ---------- mode voiture : tout se passe à l'oreille ---------- */
+let car = null;
+const stopCar = () => { if (!car) return; clearTimeout(car.tm); car.lock?.release?.().catch(() => {}); car = null; };
+const say = (txt, c) => new Promise(res => { let ok = 0; const end = () => { if (!ok) { ok = 1; res(); } };
+  speak([txt], i => { if (i < 0) end(); }); if (!synth) end(); c.skip = end; });
+const wait = (ms, c) => new Promise(res => { c.tm = setTimeout(res, ms); c.skip = () => { clearTimeout(c.tm); res(); }; });
+const carGo = async () => {
+  if (busy || car) return;
+  audio.muted = true; audio.play().catch(() => {}); audio.muted = false;
+  show('car'); const c = car = { n: 0, ok: 0, bad: 0 }; carStars();
+  navigator.wakeLock?.request('screen').then(l => { if (car === c) c.lock = l; else l.release(); }).catch(() => {});
+  let queue = [];
+  const alive = () => car === c;
+  $('carSay').textContent = nom('Salut {n} !'); await say(one(HELLO), c);
+  while (alive()) {
+    if (!queue.length) queue = shuffle(pool().flatMap(t => t.songs));
+    if (!queue.length) { home(); note('homeMsg', 'Cochez au moins un dessin animé dans le coin des parents.'); return; }
+    const s = queue.pop(), url = await find(s); if (!alive()) return;
+    if (!url) { if (++c.bad >= 8) { home(); note('homeMsg', 'Les chansons ne se chargent pas. Vérifie la connexion internet, puis réessaie.'); return; } continue; }
+    c.bad = 0; c.n++; c.jump = c.found = c.open = false; $('carSay').textContent = `Chanson ${c.n}`; await say(`${one(INTRO)} ${c.n} !`, c); if (!alive()) return;
+    c.jump = false; c.open = true; audio.src = url; play(); await wait(14000, c); if (!alive()) return;
+    if (!c.jump) { $('carSay').textContent = s.t.c; await say(`${one(CLUE)} ${s.t.c}`, c); if (!alive()) return; }
+    if (!c.jump) { $('carSay').textContent = nom('Alors {n}, tu as trouvé ?'); await wait(9000, c); if (!alive()) return; }
+    $('carSay').textContent = s.t.n;
+    const party = async txt => { c.ok++; c.run = (c.run || 0) + 1; c.open = false; carStars(); confetti(60); beep([[523, 0], [659, .12], [784, .24], [1047, .36, .4]]);
+      await say(`${one(OK)} ${txt}${serie(c.run)} ${c.ok % 5 ? one(PUSH) : `Tu as déjà ${c.ok} étoiles !`}`, c); };
+    if (c.found) await party(`C'était ${s.t.n} !`);
+    else { await say(`${one(REVEAL)} ${s.t.n} !`, c); if (!alive()) return;
+      // Le passager peut encore appuyer sur « Trouvé ! » juste après la réponse.
+      if (!c.found) await wait(3500, c); if (!alive()) return;
+      if (c.found) await party(''); else { c.run = 0; c.open = false; await say(one(SOFT), c); } }
+    if (!alive()) return; c.jump = false; await wait(1500, c); if (!alive()) return;
+    audio.pause();
+  }
+};
+const carStars = () => $('carStars').textContent = car?.ok ? `${car.ok} étoile${car.ok > 1 ? 's' : ''}` : '';
+$('toCar').onclick = carGo;
+$('carYes').onclick = () => { if (!car?.open || car.found) return; car.found = car.jump = true; const f = car.skip; hush(); f?.(); };
+$('carNext').onclick = () => { if (car) { car.jump = true; const f = car.skip; hush(); f?.(); } };
+$('carQuit').onclick = () => home();
+
+/* ---------- accueil, album, parents ---------- */
+const LV = [[2, 'Facile'], [3, 'Moyen'], [4, 'Difficile']];
+const drawLevels = () => $('levels').innerHTML = LV.map(([n, l]) => `<button data-n="${n}" aria-pressed="${st.level === n}"><span class="dots">${'<i></i>'.repeat(n)}</span>${l}</button>`).join('');
+$('levels').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.level = +b.dataset.n; save(); drawLevels(); };
+$('start').onclick = $('again').onclick = () => { if (!$('end').hidden) show('home'); start(); };
+const home = () => { G = null; note('homeMsg', ''); show('home'); };
+$('quit').onclick = $('endHome').onclick = home;
+for (const b of document.querySelectorAll('[data-home]')) b.onclick = home;
+$('toAlbum').onclick = () => { show('album');
+  $('albumCount').textContent = `${st.album.length} image${st.album.length > 1 ? 's' : ''} sur ${TRACKS.length}`;
+  $('albumHint').textContent = st.album.length ? 'Appuie sur une image pour réécouter sa chanson.' : 'Joue pour gagner tes premières images !';
+  $('albumGrid').innerHTML = TRACKS.map(t => st.album.includes(t.k) ? `<div><button data-k="${t.k}">${pic(t)}${esc(t.n)}</button></div>` : `<div class="locked" aria-label="Image à gagner">${pic(t)}</div>`).join(''); };
+let test = null;
+const listen = async (key, msg) => {
+  const song = SONGS.find(s => s.key === key);
+  if (test === key && !audio.paused) { audio.pause(); return; }
+  hush(); test = key; const u = await find(song); if (test !== key) return;
+  if (!u) { msg?.(`« ${song.title} » est introuvable pour le moment. Vérifiez la connexion, ou décochez-la.`); return; }
+  msg?.(''); audio.src = u; audio.play().catch(() => {}); };
+$('albumGrid').onclick = e => { const b = e.target.closest('button'); if (b) listen(one(byK[b.dataset.k].songs).key); };
+const ERA = [['Tout', () => 1], ['Années 90', t => t.an < 2000], ['Années 2000 et 2010', t => t.an >= 2000 && t.an < 2020], ['Depuis 2010', t => t.an >= 2010]];
+$('eras').innerHTML = ERA.map(([l], i) => `<button class="soft" style="background:#cdeeea" data-i="${i}">${l}</button>`).join('');
+const tri = '<svg width="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="#34123f"/></svg>';
+const drawList = () => $('list').innerHTML = TRACKS.map(t => `<li><label><input type="checkbox" data-k="${t.k}" ${st.off.includes(t.k) ? '' : 'checked'}><span>${esc(t.n)}, ${t.an}</span></label>${t.songs.map(s => `<div><small>${esc(s.title)}</small><button data-s="${s.key}" aria-label="Écouter ${esc(s.title)}">${tri}</button></div>`).join('')}</li>`).join('');
+const checkMin = () => note('parMsg', pool().length < 4 ? 'Gardez au moins 4 dessins animés pour que le jeu reste intéressant.' : '');
+$('eras').onclick = e => { const b = e.target.closest('button'); if (!b) return; st.off = TRACKS.filter(t => !ERA[b.dataset.i][1](t)).map(t => t.k); save(); drawList(); checkMin(); };
+$('list').onchange = e => { const k = e.target.dataset.k; st.off = st.off.filter(x => x !== k); if (!e.target.checked) st.off.push(k); save(); checkMin(); };
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) listen(b.dataset.s, m => note('parMsg', m)); };
+$('toParents').onclick = () => { show('parents'); $('optNom').value = st.nom; $('optDit').value = st.dit; $('optVoice').checked = st.voice; $('optRead').checked = st.read; drawList(); checkMin(); };
+for (const [id, k] of [['optNom', 'nom'], ['optDit', 'dit']]) $(id).oninput = e => { st[k] = e.target.value.trim(); save(); drawTitle(); };
+const drawTitle = () => { $('titre').textContent = document.title = st.nom ? `Le blind test ${/^[aeiouyhàâéèêëîïôöûü]/i.test(st.nom) ? "d'" : 'de '}${st.nom}` : 'Blind test des dessins animés'; };
+$('optVoice').onchange = e => { st.voice = e.target.checked; save(); };
+$('optRead').onchange = e => { st.read = e.target.checked; save(); };
+let sure = 0;
+$('reset').onclick = () => { if (!sure) { sure = setTimeout(() => { sure = 0; $('reset').textContent = "Vider l'album"; }, 4000); $('reset').textContent = 'Appuyez encore pour confirmer'; return; }
+  clearTimeout(sure); sure = 0; st.album = []; save(); $('reset').textContent = 'Album vidé'; };
+drawTitle(); drawLevels(); face(); lookupAll(); synth?.getVoices();
+}
+</script>
+</body>
+</html>

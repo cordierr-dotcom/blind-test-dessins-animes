@@ -21,7 +21,7 @@ p.add_argument("--modele", default="Qwen/Qwen3-TTS-12Hz-1.7B-Base")
 p.add_argument("--ecoute", default="small")
 p.add_argument("--lot", type=int, default=8)
 p.add_argument("--refaire", default="")
-p.add_argument("--limite", type=int, default=0)
+p.add_argument("--verifie", action="store_true", help="réécoute les fichiers existants et liste ceux à refaire")
 a = p.parse_args()
 
 JS = """const fs=require('fs'),r=process.argv[1]+'/';
@@ -32,25 +32,27 @@ sortie = RACINE / "voix"
 sortie.mkdir(exist_ok=True)
 refaire = set(filter(None, a.refaire.split(",")))
 todo = [(f, t) for f, t in phrases if f in refaire or not (sortie / f"{f}.mp3").exists()]
-if a.limite:
-    todo = todo[: a.limite]
 print(len(phrases), "phrases,", len(todo), "à enregistrer", flush=True)
-if not todo:
+if not todo and not a.verifie:
     sys.exit()
 
 import numpy as np, soundfile as sf, torch
 from faster_whisper import WhisperModel
 from qwen_tts import Qwen3TTSModel
 
-tts = Qwen3TTSModel.from_pretrained(a.modele, device_map="cpu", dtype=torch.bfloat16)
-# Calcul en float32, bien plus rapide sur processeur ; la conversion pièce par pièce évite de charger deux fois le modèle.
-for m in [*tts.model.modules(), *tts.model.speech_tokenizer.model.modules()]:
-    for x in list(m.parameters(recurse=False)) + list(m.buffers(recurse=False)):
-        if x.is_floating_point():
-            x.data = x.data.float()
-tts.model.config.torch_dtype = torch.float32
-modele = tts.create_voice_clone_prompt(ref_audio=str(RACINE / "outils/animateur.wav"), ref_text=REF_TEXTE)
 oreille = WhisperModel(a.ecoute, device="cpu", compute_type="int8")
+
+
+def charge():
+    tts = Qwen3TTSModel.from_pretrained(a.modele, device_map="cpu", dtype=torch.bfloat16)
+    # Calcul en float32, bien plus rapide sur processeur ; la conversion pièce par pièce évite de charger deux fois le modèle.
+    for m in [*tts.model.modules(), *tts.model.speech_tokenizer.model.modules()]:
+        for x in list(m.parameters(recurse=False)) + list(m.buffers(recurse=False)):
+            if x.is_floating_point():
+                x.data = x.data.float()
+    tts.model.config.torch_dtype = torch.float32
+    modele = tts.create_voice_clone_prompt(ref_audio=str(RACINE / "outils/animateur.wav"), ref_text=REF_TEXTE)
+    return tts, modele
 
 
 def dire(t):
@@ -90,6 +92,19 @@ def ecrit(w, sr, f):
                         "-ar", "24000", "-ac", "1", "-b:a", "64k", str(sortie / f"{f}.mp3")], check=True)
 
 
+if a.verifie:
+    mauvais = []
+    for f, t in phrases:
+        if (sortie / f"{f}.mp3").exists():
+            w, sr = sf.read(sortie / f"{f}.mp3", dtype="float32")
+            n, lu, d = note(w, sr, t)
+            if n < 0.93:
+                mauvais.append(f)
+                print(f"{n:.2f} {d:.1f}s  {t}  =>  {lu}", flush=True)
+    print("--refaire", ",".join(mauvais))
+    sys.exit()
+
+tts, modele = charge()
 best = {}
 for essai in range(ESSAIS):
     reste = [(f, t) for f, t in todo if best.get(f, (-9,))[0] < 0.93]

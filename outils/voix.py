@@ -14,14 +14,15 @@ RACINE = Path(__file__).resolve().parent.parent
 REF_TEXTE = "Alors, tu es prêt ? Allez, on écoute la chanson suivante !"
 ESSAIS = 4
 # Écriture phonétique pour les mots que la voix lirait mal.
-DIRE = {"Anton ": "Antone ", "Pat' Patrouille": "Pat Patrouille", "KPop Demon Hunters": "Kay-Pop Démone Hunteurs"}
+DIRE = {"Anton ": "Antonne ", "Pat' Patrouille": "Pat Patrouille", "KPop Demon Hunters": "Ké-Pop Dimone Hunteurs", "Toy Story": "Toï Storie",
+        "Cars": "Carz", "Mulan": "Moulane", "Vaiana": "Vaïana", "Pocahontas": "Pocaontasse", "Hourra": "Houra"}
 
 p = argparse.ArgumentParser()
 p.add_argument("--modele", default="Qwen/Qwen3-TTS-12Hz-1.7B-Base")
 p.add_argument("--ecoute", default="small")
 p.add_argument("--lot", type=int, default=8)
 p.add_argument("--refaire", default="")
-p.add_argument("--verifie", action="store_true", help="réécoute les fichiers existants et liste ceux à refaire")
+p.add_argument("--verifie", action="store_true", help="réécoute les fichiers existants (ou ceux de --refaire) et liste les prises douteuses")
 a = p.parse_args()
 
 JS = """const fs=require('fs'),r=process.argv[1]+'/';
@@ -55,7 +56,16 @@ def charge():
     return tts, modele
 
 
+# Titres trop courts pour être bien dits tout seuls.
+ENTIER = {"Cars ?": "Le film Cars ?", "Ou Cars ?": "Ou le film Cars ?", "Coco ?": "Le film Coco ?", "Ou Coco ?": "Ou le film Coco ?"}
+NOMBRES = {"1": "une", "2": "deux", "3": "trois", "4": "quatre", "5": "cinq", "6": "six", "7": "sept", "8": "huit", "9": "neuf", "10": "dix", "15": "quinze", "20": "vingt",
+           "25": "vingt-cinq", "30": "trente", "35": "trente-cinq", "40": "quarante", "45": "quarante-cinq", "50": "cinquante"}
+
+
 def dire(t):
+    t = ENTIER.get(t, t)
+    t = re.sub(r"\d+", lambda m: NOMBRES[m[0]], t)
+    t = t[0].upper() + t[1:]
     for k, v in DIRE.items():
         t = t.replace(k, v)
     return t
@@ -78,10 +88,10 @@ def note(w, sr, t):
     """Ressemblance entre la phrase voulue et la phrase entendue, avec une pénalité si la durée est anormale."""
     x = np.interp(np.arange(0, len(w), sr / 16000), np.arange(len(w)), w).astype(np.float32)
     x = np.concatenate([np.zeros(4800, np.float32), x, np.zeros(8000, np.float32)])
-    seg, _ = oreille.transcribe(x, language="fr", beam_size=3, initial_prompt="Dessins animés : " + t, condition_on_previous_text=False)
+    seg, _ = oreille.transcribe(x, language="fr", beam_size=3, condition_on_previous_text=False)
     lu = " ".join(s.text for s in seg).strip()
     duree, attendu = len(w) / sr, 0.35 + len(t) * 0.075
-    r = difflib.SequenceMatcher(None, simple(t), simple(lu)).ratio()
+    r = max(difflib.SequenceMatcher(None, simple(x), simple(lu)).ratio() for x in (t, dire(t)))
     return r - max(0, duree / attendu - 1.8) * 0.4 - max(0, 0.5 - duree / attendu), lu, duree
 
 
@@ -95,7 +105,7 @@ def ecrit(w, sr, f):
 if a.verifie:
     mauvais = []
     for f, t in phrases:
-        if (sortie / f"{f}.mp3").exists():
+        if (sortie / f"{f}.mp3").exists() and (not refaire or f in refaire):
             w, sr = sf.read(sortie / f"{f}.mp3", dtype="float32")
             n, lu, d = note(w, sr, t)
             if n < 0.93:
